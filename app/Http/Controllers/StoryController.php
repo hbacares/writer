@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Story;
+use App\Services\ChangeLog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use PhpOffice\PhpWord\IOFactory;
@@ -53,7 +54,11 @@ class StoryController extends Controller
 
         $readMode = request()->query('mode') === 'read';
 
-        return view('stories.show', compact('story', 'readMode'));
+        $changeLog = app(ChangeLog::class);
+        $undoChange = $changeLog->nextUndo($story);
+        $redoChange = $changeLog->nextRedo($story);
+
+        return view('stories.show', compact('story', 'readMode', 'undoChange', 'redoChange'));
     }
 
     public function edit(Story $story)

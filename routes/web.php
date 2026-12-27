@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AiItemController;
+use App\Http\Controllers\ChangeController;
 use App\Http\Controllers\ChapterController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\LocationController;
@@ -20,7 +21,7 @@ Route::get('/dashboard', function () {
     return redirect()->route('stories.index');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'record.change'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -47,6 +48,9 @@ Route::middleware('auth')->group(function () {
     Route::get('stories/{story}/grammar-ai', [StoryController::class, 'grammarAi'])->name('stories.grammar-ai');
     Route::post('stories/{story}/grammar-ai', [StoryController::class, 'updateGrammarPrompt'])->name('stories.update-grammar-prompt');
     Route::get('stories/{story}/magic-timeline', [StoryController::class, 'magicTimeline'])->name('stories.magic-timeline');
+
+    Route::post('stories/{story}/undo', [ChangeController::class, 'undo'])->withTrashed()->name('stories.undo');
+    Route::post('stories/{story}/redo', [ChangeController::class, 'redo'])->withTrashed()->name('stories.redo');
 
     Route::post('scratchpads/{scratchpad}/move', [ScratchpadController::class, 'moveToSection'])->name('scratchpads.move');
 

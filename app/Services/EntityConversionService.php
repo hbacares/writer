@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Character;
 use App\Models\Location;
+use App\Models\Paragraph;
 use App\Models\Reference;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $character->paragraphs()->pluck('paragraphs.id')->toArray();
             $location->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old character
             $character->paragraphs()->detach();
@@ -48,6 +50,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $character->paragraphs()->pluck('paragraphs.id')->toArray();
             $reference->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old character
             $character->paragraphs()->detach();
@@ -72,6 +75,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $location->paragraphs()->pluck('paragraphs.id')->toArray();
             $character->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old location
             $location->paragraphs()->detach();
@@ -96,6 +100,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $location->paragraphs()->pluck('paragraphs.id')->toArray();
             $reference->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old location
             $location->paragraphs()->detach();
@@ -120,6 +125,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $reference->paragraphs()->pluck('paragraphs.id')->toArray();
             $character->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old reference
             $reference->paragraphs()->detach();
@@ -144,6 +150,7 @@ class EntityConversionService
             // Transfer all paragraph relationships
             $paragraphIds = $reference->paragraphs()->pluck('paragraphs.id')->toArray();
             $location->paragraphs()->attach($paragraphIds);
+            $this->touchParagraphs($paragraphIds);
 
             // Delete old reference
             $reference->paragraphs()->detach();
@@ -151,5 +158,15 @@ class EntityConversionService
 
             return $location;
         });
+    }
+
+    /**
+     * Bump updated_at on paragraphs whose entity links changed, so sync clients re-fetch them.
+     *
+     * @param  array<int, int>  $paragraphIds
+     */
+    private function touchParagraphs(array $paragraphIds): void
+    {
+        Paragraph::whereIn('id', $paragraphIds)->update(['updated_at' => now()]);
     }
 }

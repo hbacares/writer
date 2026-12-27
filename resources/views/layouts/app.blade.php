@@ -30,6 +30,28 @@
                 </header>
             @endisset
 
+            @if (session('undo') || session('redo'))
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                    <div class="flex items-center justify-between gap-3 rounded-md bg-gray-800 dark:bg-gray-200 px-4 py-2 text-sm text-white dark:text-gray-800">
+                        <span class="truncate">{{ (session('undo') ?? session('redo'))['summary'] }}</span>
+                        <div class="flex items-center gap-3 shrink-0">
+                            @if (session('undo'))
+                                <form method="POST" action="{{ route('stories.undo', session('undo')['story_id']) }}">
+                                    @csrf
+                                    <button type="submit" class="font-semibold underline">Undo</button>
+                                </form>
+                            @endif
+                            @if (session('redo'))
+                                <form method="POST" action="{{ route('stories.redo', session('redo')['story_id']) }}">
+                                    @csrf
+                                    <button type="submit" class="font-semibold underline">Redo</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <!-- Page Content -->
             <main>
                 {{ $slot }}

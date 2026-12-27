@@ -89,6 +89,22 @@
                     Grammar AI
                 </a>
 
+                {{-- Undo / Redo --}}
+                <div class="inline-flex gap-1">
+                    <form method="POST" action="{{ route('stories.undo', $story) }}">
+                        @csrf
+                        <button type="submit" @disabled(! $undoChange) title="{{ $undoChange ? 'Undo: '.$undoChange->summary : 'Nothing to undo' }}" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-500 rounded-md font-semibold text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            Undo
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ route('stories.redo', $story) }}">
+                        @csrf
+                        <button type="submit" @disabled(! $redoChange) title="{{ $redoChange ? 'Redo: '.$redoChange->summary : 'Nothing to redo' }}" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-500 rounded-md font-semibold text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            Redo
+                        </button>
+                    </form>
+                </div>
+
                 {{-- Export Dropdown --}}
                 <div class="relative inline-block text-left" x-data="{ open: false }">
                     <button @click="open = !open" type="button" class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-500 rounded-md font-semibold text-xs text-gray-700 dark:text-gray-300 uppercase tracking-widest shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition">

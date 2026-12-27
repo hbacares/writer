@@ -10,6 +10,9 @@ use App\Observers\ChapterObserver;
 use App\Observers\ParagraphObserver;
 use App\Observers\SectionObserver;
 use App\Observers\StoryObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,5 +28,7 @@ class AppServiceProvider extends ServiceProvider
         Section::observe(SectionObserver::class);
         Chapter::observe(ChapterObserver::class);
         Story::observe(StoryObserver::class);
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(300)->by($request->user()?->id ?: $request->ip()));
     }
 }

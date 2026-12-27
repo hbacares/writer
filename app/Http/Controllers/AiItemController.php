@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Character;
 use App\Models\Location;
 use App\Models\Reference;
-use Illuminate\Http\Request;
 
 class AiItemController extends Controller
 {
@@ -58,7 +57,7 @@ class AiItemController extends Controller
     {
         $this->authorize('update', $reference->story);
 
-        $reference->update(['status' => 'rejected');
+        $reference->update(['status' => 'rejected']);
 
         return back()->with('success', 'Reference rejected and hidden.');
     }

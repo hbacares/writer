@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Paragraph;
 use App\Models\Section;
-use App\Services\AnthropicService;
+use App\Services\ParagraphAiService;
 use Illuminate\Http\Request;
 
 class ParagraphController extends Controller
 {
+    public function __construct(private ParagraphAiService $paragraphAi) {}
+
     public function index(Section $section)
     {
         $this->authorize('view', $section->chapter->story);
@@ -61,7 +63,7 @@ class ParagraphController extends Controller
                 ]);
 
                 // Run AI analysis with manual selections
-                $this->analyzeWithAI($paragraph, $manualCharacters, $manualLocations, $manualReferences);
+                $this->paragraphAi->analyze($paragraph, $manualCharacters, $manualLocations, $manualReferences);
 
                 if ($firstParagraph === null) {
                     $firstParagraph = $paragraph;
@@ -128,7 +130,7 @@ class ParagraphController extends Controller
             $paragraph->update(['content' => $paragraphs[0]]);
 
             // AI analysis (combines manual + AI detections, removes unmentioned)
-            $this->analyzeWithAI($paragraph, $manualCharacters, $manualLocations, $manualReferences);
+            $this->paragraphAi->analyze($paragraph, $manualCharacters, $manualLocations, $manualReferences);
         } else {
             // Multiple paragraphs - update first, create rest
             // Update existing paragraph with first chunk
@@ -148,12 +150,12 @@ class ParagraphController extends Controller
                     ]);
 
                     // AI analysis for new paragraphs (with manual selections)
-                    $this->analyzeWithAI($newParagraph, $manualCharacters, $manualLocations, $manualReferences);
+                    $this->paragraphAi->analyze($newParagraph, $manualCharacters, $manualLocations, $manualReferences);
                 }
             }
 
             // AI analysis for first paragraph (with manual selections)
-            $this->analyzeWithAI($paragraph, $manualCharacters, $manualLocations, $manualReferences);
+            $this->paragraphAi->analyze($paragraph, $manualCharacters, $manualLocations, $manualReferences);
         }
 
         $story = $section->chapter->story;
@@ -214,87 +216,12 @@ class ParagraphController extends Controller
         $section->normalizeParagraphOrder();
 
         // Re-analyze the merged paragraph with AI
-        $this->analyzeWithAI($previousParagraph);
+        $this->paragraphAi->analyze($previousParagraph);
 
         $story = $section->chapter->story;
 
         return redirect(route('stories.show', $story).'#paragraph-'.$previousParagraph->id)
             ->with('success', "Paragraph #{$currentId} (order {$currentOrder}) merged into paragraph #{$previousId} (order {$previousOrder}) successfully.");
-    }
-
-    private function analyzeWithAI(Paragraph $paragraph, array $manualCharacterIds = [], array $manualLocationIds = [], array $manualReferenceIds = []): void
-    {
-        if (! config('services.anthropic.api_key')) {
-            // No API key - just sync manual selections
-            $paragraph->characters()->sync($manualCharacterIds);
-            $paragraph->locations()->sync($manualLocationIds);
-            $paragraph->references()->sync($manualReferenceIds);
-
-            return;
-        }
-
-        $story = $paragraph->section->chapter->story;
-
-        // Get existing items (not rejected)
-        $characters = $story->characters()->notRejected()->get(['id', 'name'])->toArray();
-        $locations = $story->locations()->notRejected()->get(['id', 'name'])->toArray();
-        $references = $story->references()->notRejected()->get(['id', 'title'])->toArray();
-
-        $anthropic = new AnthropicService;
-        $analysis = $anthropic->analyzeContentForReferences(
-            strip_tags($paragraph->content),
-            $characters,
-            $locations,
-            $references
-        );
-
-        // Get AI-detected existing items
-        $aiCharacterIds = collect($characters)
-            ->whereIn('name', $analysis['mentioned_characters'])
-            ->pluck('id')
-            ->toArray();
-
-        $aiLocationIds = collect($locations)
-            ->whereIn('name', $analysis['mentioned_locations'])
-            ->pluck('id')
-            ->toArray();
-
-        $aiReferenceIds = collect($references)
-            ->whereIn('title', $analysis['mentioned_references'])
-            ->pluck('id')
-            ->toArray();
-
-        // Create new AI-detected items and get their IDs
-        $newCharacterIds = [];
-        foreach ($analysis['new_characters'] as $newChar) {
-            $character = $story->characters()->create([
-                'name' => $newChar['name'],
-                'description' => $newChar['description'] ?? '',
-                'status' => 'ai_created',
-            ]);
-            $newCharacterIds[] = $character->id;
-        }
-
-        $newLocationIds = [];
-        foreach ($analysis['new_locations'] as $newLoc) {
-            $location = $story->locations()->create([
-                'name' => $newLoc['name'],
-                'description' => $newLoc['description'] ?? '',
-                'status' => 'ai_created',
-            ]);
-            $newLocationIds[] = $location->id;
-        }
-
-        // AI takes precedence - only use AI-detected items
-        // This ensures cleanup happens automatically
-        $finalCharacterIds = array_unique(array_merge($aiCharacterIds, $newCharacterIds));
-        $finalLocationIds = array_unique(array_merge($aiLocationIds, $newLocationIds));
-        $finalReferenceIds = $aiReferenceIds;
-
-        // Sync (this will remove any not in the list)
-        $paragraph->characters()->sync($finalCharacterIds);
-        $paragraph->locations()->sync($finalLocationIds);
-        $paragraph->references()->sync($finalReferenceIds);
     }
 
     public function aiSuggestions(Paragraph $paragraph)
@@ -315,44 +242,9 @@ class ParagraphController extends Controller
             ], 400);
         }
 
-        // Convert HTML to plain text while preserving line breaks
-        $plainTextContent = $this->htmlToPlainText($paragraph->content);
-
-        $anthropic = new AnthropicService;
-        $suggestions = $anthropic->getGrammarSuggestions(
-            $plainTextContent,
-            $story->grammar_prompt
-        );
+        $suggestions = $this->paragraphAi->grammarSuggestions($paragraph, $story->grammar_prompt);
 
         return response()->json($suggestions);
-    }
-
-    private function htmlToPlainText(string $html): string
-    {
-        // First, normalize spacing in HTML
-        $html = preg_replace('/>\s+</', '><', $html);
-
-        // Convert various HTML elements to newlines
-        $text = preg_replace('/<br\s*\/?>/i', "\n", $html);
-        $text = preg_replace('/<\/p>/i', "\n\n", $text);
-        $text = preg_replace('/<\/div>/i', "\n\n", $text);
-        $text = preg_replace('/<\/h[1-6]>/i', "\n\n", $text);
-
-        // Remove remaining HTML tags
-        $text = strip_tags($text);
-
-        // Normalize whitespace within lines (multiple spaces to single space)
-        $text = preg_replace('/[^\S\n]+/', ' ', $text);
-
-        // Clean up excessive newlines (more than 2 in a row becomes 2)
-        $text = preg_replace('/\n{3,}/', "\n\n", $text);
-
-        // Trim each line
-        $lines = explode("\n", $text);
-        $lines = array_map('trim', $lines);
-        $text = implode("\n", $lines);
-
-        return trim($text);
     }
 
     private function splitIntoParagraphs(string $content): array

@@ -6,7 +6,6 @@ use App\Models\Location;
 use App\Models\Story;
 use App\Services\EntityConversionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class LocationController extends Controller
 {
@@ -14,12 +13,14 @@ class LocationController extends Controller
     {
         $this->authorize('view', $story);
         $locations = $story->locations;
+
         return view('locations.index', compact('story', 'locations'));
     }
 
     public function create(Story $story)
     {
         $this->authorize('view', $story);
+
         return view('locations.create', compact('story'));
     }
 
@@ -35,6 +36,7 @@ class LocationController extends Controller
             $validated['image'] = $request->file('image')->store('locations', 'public');
         }
         $story->locations()->create($validated);
+
         return redirect()->route('stories.locations.index', $story)->with('success', 'Location created successfully.');
     }
 
@@ -42,12 +44,14 @@ class LocationController extends Controller
     {
         $this->authorize('view', $location->story);
         $location->load('paragraphs.section.chapter');
+
         return view('locations.show', compact('location'));
     }
 
     public function edit(Location $location)
     {
         $this->authorize('update', $location->story);
+
         return view('locations.edit', compact('location'));
     }
 
@@ -60,19 +64,19 @@ class LocationController extends Controller
             'image' => 'nullable|image|max:2048',
         ]);
         if ($request->hasFile('image')) {
-            if ($location->image) Storage::disk('public')->delete($location->image);
             $validated['image'] = $request->file('image')->store('locations', 'public');
         }
         $location->update($validated);
+
         return redirect()->route('locations.show', $location)->with('success', 'Location updated successfully.');
     }
 
     public function destroy(Location $location)
     {
         $this->authorize('delete', $location->story);
-        if ($location->image) Storage::disk('public')->delete($location->image);
         $storyId = $location->story_id;
         $location->delete();
+
         return redirect()->route('stories.locations.index', $storyId)->with('success', 'Location deleted successfully.');
     }
 

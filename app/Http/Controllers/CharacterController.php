@@ -6,7 +6,6 @@ use App\Models\Character;
 use App\Models\Story;
 use App\Services\EntityConversionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class CharacterController extends Controller
 {
@@ -14,12 +13,14 @@ class CharacterController extends Controller
     {
         $this->authorize('view', $story);
         $characters = $story->characters;
+
         return view('characters.index', compact('story', 'characters'));
     }
 
     public function create(Story $story)
     {
         $this->authorize('view', $story);
+
         return view('characters.create', compact('story'));
     }
 
@@ -35,6 +36,7 @@ class CharacterController extends Controller
             $validated['image'] = $request->file('image')->store('characters', 'public');
         }
         $story->characters()->create($validated);
+
         return redirect()->route('stories.characters.index', $story)->with('success', 'Character created successfully.');
     }
 
@@ -42,12 +44,14 @@ class CharacterController extends Controller
     {
         $this->authorize('view', $character->story);
         $character->load('paragraphs.section.chapter');
+
         return view('characters.show', compact('character'));
     }
 
     public function edit(Character $character)
     {
         $this->authorize('update', $character->story);
+
         return view('characters.edit', compact('character'));
     }
 
@@ -60,19 +64,19 @@ class CharacterController extends Controller
             'image' => 'nullable|image|max:2048',
         ]);
         if ($request->hasFile('image')) {
-            if ($character->image) Storage::disk('public')->delete($character->image);
             $validated['image'] = $request->file('image')->store('characters', 'public');
         }
         $character->update($validated);
+
         return redirect()->route('characters.show', $character)->with('success', 'Character updated successfully.');
     }
 
     public function destroy(Character $character)
     {
         $this->authorize('delete', $character->story);
-        if ($character->image) Storage::disk('public')->delete($character->image);
         $storyId = $character->story_id;
         $character->delete();
+
         return redirect()->route('stories.characters.index', $storyId)->with('success', 'Character deleted successfully.');
     }
 
