@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Location;
 use App\Models\Story;
 use App\Services\EntityConversionService;
+use App\Services\EntityUsage;
 use Illuminate\Http\Request;
 
 class LocationController extends Controller
@@ -43,9 +44,9 @@ class LocationController extends Controller
     public function show(Location $location)
     {
         $this->authorize('view', $location->story);
-        $location->load('paragraphs.section.chapter');
+        $usages = app(EntityUsage::class)->for($location);
 
-        return view('locations.show', compact('location'));
+        return view('locations.show', compact('location', 'usages'));
     }
 
     public function edit(Location $location)

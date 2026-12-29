@@ -194,6 +194,7 @@ The three types share identical endpoints. Replace `{type}` with `characters`, `
 | `GET /stories/{id}/{type}` | Optional `?status=confirmed\|ai_created\|rejected` |
 | `POST /stories/{id}/{type}` | See fields below |
 | `GET /{type}/{id}` | Includes `paragraph_ids` (paragraphs that mention it) |
+| `GET /{type}/{id}/usage` | "Used in" list: every live paragraph that mentions it, in reading order. `{ "data": [ { "paragraph_id", "paragraph_number" (1-based position in its section), "section_id", "section_title", "chapter_id", "chapter_title", "excerpt", … } ] }`. Computed from your local cache too: filter paragraphs by `paragraph_ids`. |
 | `PATCH /{type}/{id}` | Same fields, all optional |
 | `DELETE /{type}/{id}` | |
 | `POST /{type}/{id}/confirm` | Sets `status` to `confirmed` |

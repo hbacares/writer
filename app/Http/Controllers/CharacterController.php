@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Character;
 use App\Models\Story;
 use App\Services\EntityConversionService;
+use App\Services\EntityUsage;
 use Illuminate\Http\Request;
 
 class CharacterController extends Controller
@@ -43,9 +44,9 @@ class CharacterController extends Controller
     public function show(Character $character)
     {
         $this->authorize('view', $character->story);
-        $character->load('paragraphs.section.chapter');
+        $usages = app(EntityUsage::class)->for($character);
 
-        return view('characters.show', compact('character'));
+        return view('characters.show', compact('character', 'usages'));
     }
 
     public function edit(Character $character)

@@ -54,6 +54,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get("stories/{story}/{$plural}", [EntityController::class, 'index'])->defaults('entity', $entity)->name("stories.{$plural}.index");
             Route::post("stories/{story}/{$plural}", [EntityController::class, 'store'])->defaults('entity', $entity)->name("stories.{$plural}.store");
             Route::get("{$plural}/{id}", [EntityController::class, 'show'])->defaults('entity', $entity)->whereNumber('id')->name("{$plural}.show");
+            Route::get("{$plural}/{id}/usage", [EntityController::class, 'usage'])->defaults('entity', $entity)->whereNumber('id')->name("{$plural}.usage");
             Route::match(['put', 'patch'], "{$plural}/{id}", [EntityController::class, 'update'])->defaults('entity', $entity)->whereNumber('id')->name("{$plural}.update");
             Route::delete("{$plural}/{id}", [EntityController::class, 'destroy'])->defaults('entity', $entity)->whereNumber('id')->name("{$plural}.destroy");
             Route::post("{$plural}/{id}/confirm", [EntityController::class, 'confirm'])->defaults('entity', $entity)->whereNumber('id')->name("{$plural}.confirm");

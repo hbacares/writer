@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Reference;
 use App\Models\Story;
 use App\Services\EntityConversionService;
+use App\Services\EntityUsage;
 use Illuminate\Http\Request;
 
 class ReferenceController extends Controller
@@ -44,9 +45,9 @@ class ReferenceController extends Controller
     public function show(Reference $reference)
     {
         $this->authorize('view', $reference->story);
-        $reference->load('paragraphs.section.chapter');
+        $usages = app(EntityUsage::class)->for($reference);
 
-        return view('references.show', compact('reference'));
+        return view('references.show', compact('reference', 'usages'));
     }
 
     public function edit(Reference $reference)

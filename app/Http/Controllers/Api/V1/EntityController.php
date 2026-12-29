@@ -10,6 +10,7 @@ use App\Models\Location;
 use App\Models\Reference;
 use App\Models\Story;
 use App\Services\EntityConversionService;
+use App\Services\EntityUsage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,16 @@ class EntityController extends ApiController
         $item->load('paragraphs');
 
         return new $resource($item);
+    }
+
+    /**
+     * Every paragraph this item is linked to, in reading order.
+     */
+    public function usage(int $id, string $entity): JsonResponse
+    {
+        $item = $this->find($entity, $id, 'view');
+
+        return response()->json(['data' => app(EntityUsage::class)->for($item)]);
     }
 
     public function update(Request $request, int $id, string $entity): JsonResource|JsonResponse
